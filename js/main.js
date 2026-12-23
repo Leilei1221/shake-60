@@ -149,8 +149,9 @@ const items=[
   {hit:room.stairHit,on:()=>mode==='stairs',act(){mode='move';tone(180,0,.4,.05,'triangle');anim(.6,()=>{},()=>finish('out'));}},
   ...room.arrows.map(a=>({hit:a.hit,far:true,on:()=>asking('q7a'),act:()=>goSide(a.s)}))
 ];
+let sureN=0;
 function button(id){tone(520,0,.06,.1);
-  if(id==='stop'){leave();return;}if(id==='ready'){setup('q1');return;}if(id==='replay'){newRound();return;}
+  if(id==='stop'){if(panel.asking){leave();return;}panel.sure(true);epoch++;const s=++sureN;setTimeout(()=>{if(s===sureN&&panel.asking){panel.sure(false);epoch++;}},6000);return;}if(id==='ready'){setup('q1');return;}if(id==='replay'){newRound();return;}
   if(id==='again'||id==='cont'){if(mode==='wrong')onWrongDone(id);return;}
   if(id[0]==='o'&&mode==='ask')choose(+id[1]);}
 
@@ -240,9 +241,9 @@ function tick(now){
 renderer.setAnimationLoop(tick);panel.g.visible=false;
 
 /* ---------- 開始與離開 ---------- */
-function begin(){active=true;alarmOn=!$('mute').checked;noCrouch=$('sit').checked;crouchBtn=false;panel.g.visible=true;$('start').hidden=true;$('help').hidden=xr();$('crouch').hidden=xr();newRound();}
+function begin(){$('msg').textContent='';active=true;alarmOn=!$('mute').checked;noCrouch=$('sit').checked;crouchBtn=false;panel.g.visible=true;$('start').hidden=true;$('help').hidden=xr();$('crouch').hidden=xr();newRound();}
 function home(){active=false;gen++;anims.clear();veil.visible=false;reset();rig.position.set(0,0,0);camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);panel.g.visible=false;scene.fog=null;$('start').hidden=false;$('help').hidden=$('crouch').hidden=true;}
-function leave(){const s=renderer.xr.getSession();if(s)s.end();else home();}
+function leave(){sureN++;$('msg').textContent='已經離開遊戲。要再玩請按開始，不玩了可以直接關掉這個網頁。';const s=renderer.xr.getSession();if(s)s.end();else home();}
 $('desk').onclick=()=>{audio();begin();};$('back').onclick=leave;
 $('xr').onclick=async()=>{audio();$('msg').textContent='';try{const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});s.addEventListener('end',home);renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
   setTimeout(begin,350);  /* 等眼鏡回報頭的位置再開始，換位置才會準 */

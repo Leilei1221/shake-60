@@ -72,7 +72,7 @@ with sync_playwright() as p:
             until(pg, 'q7a', 'ask'); W(600); ev(pg, 'look([-.35,.4,-3.7])'); W(500); shot('7_hall'); obj('__g.room.arrows[0].hit'); pg.wait_for_function("__g.mode==='wrong'"); W(600); ok('[out] 走錯邊到電梯', ev(pg, '__g.where') == 'end'); ev(pg, 'look([-7.6,1.4,-3.4])'); W(500); shot('7_elev')
             btn('cont'); pg.wait_for_function("__g.where==='hall'&&__g.mode==='do'"); W(900); obj('__g.room.arrows[1].hit'); pg.wait_for_function("__g.mode==='stairs'"); W(900); ev(pg, 'look([7.6,1.5,-3.26])'); W(500); shot('8_stairs'); obj('__g.room.stairHit')
         pg.wait_for_function("__g.mode==='end'", timeout=30000); W(1300); ev(pg, 'look(wp(__g.panel.g))'); W(700); shot('9_end'); ok(f'[{T}] 走到結局', True)
-        btn('replay'); until(pg, 'checkin', 'checkin'); btn('stop'); W(800); ok(f'[{T}] 按「我要停下來」回到開始畫面', pg.is_visible('#start')); pg.close()
+        btn('replay'); until(pg, 'checkin', 'checkin'); btn('stop'); ok(f'[{T}] 按一次不會離開', not pg.is_visible('#start')); btn('stop'); W(800); ok(f'[{T}] 再按一次「離開遊戲」回到開始畫面', pg.is_visible('#start') and '已經離開' in pg.inner_text('#msg')); pg.close()
 
     if MODE in ('all', 'pc'):
         pg = page(False); W = pg.wait_for_timeout; ok('電腦沒有 VR 時按鈕停用', not pg.is_enabled('#xr')); pg.screenshot(path=OUT / 'pc_0_start.png')
@@ -119,7 +119,11 @@ with sync_playwright() as p:
         ev(pg, 'put("grasp",wp(__g.room.handleHit))'); W(600); ok('手握到門把就開門', ev(pg, '__g.mode') == 'move'); ev(pg, 'away()'); until(pg, 'q7a', 'ask'); ev(pg, 'look([-.35,1.3,-3.7])'); W(400); shot('7_hall'); h = ev(pg, 'head()')
         ev(pg, f'look([7,1.4,{h[2]}])'); W(900); ok('走廊只轉頭不會過去，也看不到遠處的安全梯燈牌', ev(pg, '__g.where') == 'hall' and not ev(pg, '__g.room.sign.visible')); shot('7_right'); ev(pg, 'dev.position.x+=.5'); pg.wait_for_function("__g.mode==='stairs'", timeout=6000); W(700); ok('往右踏一步走到安全梯', ev(pg, '__g.where') == 'end'); ev(pg, 'look(wp(__g.room.stairHit))'); W(300); shot('8_stairs')
         ev(pg, '{const s=wp(__g.room.stairHit);put("tip",[s[0]-.05,1.2,s[2]])}'); W(700); pg.wait_for_function("__g.mode==='end'", timeout=8000); ok('伸手推開安全梯的門', True)
-        ev(pg, "__g.setup('q4')"); until(pg, 'q4', 'ask'); ev(pg, 'away()'); ev(pg, 'look(wp(__g.room.lighterHit))'); ev(pg, 'put("grasp",wp(__g.room.lighterHit))'); W(900); ok('手只是碰到打火機不算選它', ev(pg, '__g.mode') == 'ask'); ev(pg, 'H.updatePinchValue(1)'); W(500); ok('真的拿起打火機才算', ev(pg, '__g.mode') == 'wrong'); pg.close()
+        for q, m in (('checkin', 'checkin'), ('q1', 'ask'), ('q2', 'ask'), ('q4', 'ask'), ('q6', 'ask'), ('q7a', 'ask'), ('q7b', 'do')):
+            ev(pg, f"__g.setup('{q}')"); until(pg, q, m); ok(f'{q} 畫面上有離開遊戲', ev(pg, "!!__g.panel.point('stop')"))
+        ev(pg, "__g.setup('q4')"); until(pg, 'q4', 'ask'); ev(pg, 'away()'); ev(pg, 'look(wp(__g.room.lighterHit))'); ev(pg, 'put("grasp",wp(__g.room.lighterHit))'); W(900); ok('手只是碰到打火機不算選它', ev(pg, '__g.mode') == 'ask'); ev(pg, 'H.updatePinchValue(1)'); W(500); ok('真的拿起打火機才算', ev(pg, '__g.mode') == 'wrong'); ev(pg, 'H.updatePinchValue(0)'); ev(pg, 'away()'); W(300)
+        ev(pg, "look(pt('stop'))"); W(300); ev(pg, "pokeAt('stop')"); W(700); shot('9_sure'); ok('手指點一次、還沒收回，不會離開', not pg.is_visible('#start') and ev(pg, '__g.panel.asking')); ev(pg, 'away()'); W(6500); ok('6 秒沒再按就取消', not ev(pg, '__g.panel.asking')); shot('9_stop')
+        ev(pg, "pokeAt('stop')"); ev(pg, "(()=>{pokeAt('stop').catch(()=>{});return 0;})()"); W(2500); ok('徒手點兩次就離開遊戲', pg.is_visible('#start') and not ev(pg, '__g.renderer.xr.isPresenting')); pg.screenshot(path=OUT / 'hand2_9_left.png'); pg.close()
     if MODE in ('all', 'smoke'):
         # 門縫有煙：直接從第 6 題開始
         pg = page(True); W = pg.wait_for_timeout; shot = lambda k: pg.screenshot(path=OUT / f'xr_smoke_{k}.png')
