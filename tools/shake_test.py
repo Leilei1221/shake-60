@@ -49,7 +49,7 @@ with sync_playwright() as p:
         btn('ready'); until(pg, 'q1', 'ask'); ev(pg, 'look([-1,.9,-1.6])'); W(600); shot('1_shake'); print('   繪製次數', ev(pg, '__g.renderer.info.render.calls'), '三角形', ev(pg, '__g.renderer.info.render.triangles'))
         if not sm:
             btn('o0'); ok('[out] 往外跑＝嚴重錯誤', ev(pg, '__g.mode') == 'wrong'); shot('1_wrong'); w = ev(pg, '__g.wrongs'); btn('again'); until(pg, 'q1', 'ask'); ok('[out] 從第 1 題重來', ev(pg, '__g.wrongs') == w)
-            W(6000); ok('[out] 5 秒沒決定會扣一次', ev(pg, '__g.wrongs') == w + 1)
+            W(6000); ok('[out] 過了 5 秒還有時間', ev(pg, '__g.wrongs') == w); W(5000); ok('[out] 10 秒沒決定會扣一次', ev(pg, '__g.wrongs') == w + 1)
         ev(pg, 'dev.position.y=.95'); until(pg, 'q2', 'ask'); ok(f'[{T}] 真的蹲下就躲進桌下', ev(pg, 'head()[1]') < .66, ev(pg, 'head()')); ev(pg, 'look(wp(__g.room.legHit))'); W(500); shot('2_under')
         ev(pg, 'aim(wp(__g.room.legHit))'); W(300); ev(pg, 'trig(1)'); W(1500); ok(f'[{T}] 握住桌腳計時中', ev(pg, '__g.mode') == 'do'); shot('2_hold')
         if not sm: ev(pg, 'dev.position.y=1.55'); W(6500); ok('[out] 站起來不計時', ev(pg, '__g.cur') == 'q2' and ev(pg, '__g.mode') == 'do'); ev(pg, 'dev.position.y=.95')

@@ -14,16 +14,20 @@ const FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
 
 /* 逃生圖：上方是門外走廊，左右和真實方向一致。side＝安全梯在哪邊（-1 左、1 右） */
 export function mapTex(side){return canvasTex(1024,720,(g,w,h)=>{
-  g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);g.fillStyle='#148a4a';g.fillRect(0,0,w,96);g.fillStyle='#fff';g.font=`700 54px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('6 樓 逃生避難圖',w/2,50);
-  g.lineWidth=6;g.strokeStyle='#39424a';g.fillStyle='#eef1ee';g.fillRect(50,300,924,96);g.strokeRect(50,300,924,96);
-  for(const y of [150,396])for(let i=0;i<5;i++){const x=180+i*133;g.fillStyle='#fff';if(y===396&&i===2)g.fillStyle='#ffe9a8';g.fillRect(x,y,133,150);g.strokeRect(x,y,133,150);}
-  const end=(s,fill,rows)=>{const x=s<0?50:845;g.fillStyle=fill;g.fillRect(x,150,130,150);g.strokeRect(x,150,130,150);g.fillStyle=fill==='#148a4a'?'#fff':'#39424a';g.font=`700 38px ${FONT}`;rows.forEach((t,i)=>g.fillText(t,x+65,225+(i-(rows.length-1)/2)*46));};
-  end(side,'#148a4a',['安全梯']);end(-side,'#d5dadd',['電梯','儲藏室']);
-  g.fillStyle='#c8321f';g.beginPath();g.arc(512,440,16,0,7);g.fill();g.font=`700 29px ${FONT}`;g.fillText('你在這裡',512,484);g.font=`700 29px ${FONT}`;g.fillText('606',512,520);
-  g.strokeStyle='#c8321f';g.fillStyle='#c8321f';g.lineWidth=14;const ex=512+side*340;g.beginPath();g.moveTo(512,425);g.lineTo(512,348);g.lineTo(ex,348);g.stroke();g.beginPath();g.moveTo(ex+side*48,348);g.lineTo(ex,318);g.lineTo(ex,378);g.fill();
-  g.fillStyle='#39424a';g.font=`34px ${FONT}`;g.fillText('火災時不可搭乘電梯',w/2,630);
+  const T=(s,x,y,size,c,al='center')=>{g.fillStyle=c;g.font=`700 ${size}px ${FONT}`;g.textAlign=al;g.fillText(s,x,y);},R=(x,y,a,b,c)=>{g.fillStyle=c;g.fillRect(x,y,a,b);g.strokeRect(x,y,a,b);},hallC='#eef1ee',ink='#39424a';
+  g.textBaseline='middle';g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);g.fillStyle='#148a4a';g.fillRect(0,0,w,84);T('6 樓 逃生避難圖',w/2,44,50,'#fff');
+  g.lineWidth=6;g.strokeStyle=ink;R(50,350,924,84,hallC);
+  /* 岔路：在電梯那一側、離房間較遠，通到安全梯 B。B 的路線要明顯比 A 長 */
+  const bi=side>0?0:4,bx=180+bi*133,bm=bx+66;
+  for(const [y,b] of [[232,118],[434,118]])for(let i=0;i<5;i++){if(y===232&&i===bi)continue;R(180+i*133,y,133,b,y===434&&i===2?'#ffe9a8':'#fff');}
+  g.fillStyle=hallC;g.fillRect(bx+3,190,127,163);g.beginPath();for(const x of [bx,bx+133]){g.moveTo(x,190);g.lineTo(x,350);}g.stroke();R(bx,104,133,86,'#148a4a');T('安全梯 B',bm,148,30,'#fff');
+  const A=side<0?50:844,E=side<0?844:50;R(A,232,130,118,'#148a4a');T('安全梯',A+65,270,36,'#fff');T('A',A+65,314,36,'#fff');R(E,232,130,118,'#d5dadd');T('電梯',E+65,270,36,ink);T('儲藏室',E+65,314,36,ink);
+  const red='#c8321f',org='#d9791c',ex=512+side*340;g.fillStyle=red;g.beginPath();g.arc(512,462,14,0,7);g.fill();T('你在這裡',512,498,29,red);T('606',512,530,29,red);
+  g.strokeStyle=red;g.lineWidth=14;g.beginPath();g.moveTo(512,455);g.lineTo(512,392);g.lineTo(ex,392);g.stroke();g.beginPath();g.moveTo(ex+side*48,392);g.lineTo(ex,362);g.lineTo(ex,422);g.fill();
+  g.strokeStyle=g.fillStyle=org;g.lineWidth=10;g.setLineDash([20,13]);g.beginPath();g.moveTo(512-side*22,392);g.lineTo(bm,392);g.lineTo(bm,232);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(bm,198);g.lineTo(bm-24,234);g.lineTo(bm+24,234);g.fill();
+  g.fillStyle=red;g.fillRect(150,599,60,12);T('最近：安全梯 A',226,606,34,red,'left');g.fillStyle=org;for(const k of [0,1,2])g.fillRect(560+k*22,600,15,10);T('備用：安全梯 B',640,606,34,org,'left');T('火災時不可搭乘電梯',w/2,672,32,ink);
 });}
-const signTex=()=>canvasTex(512,192,(g,w,h)=>{g.fillStyle='#0c9a50';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font=`700 104px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('安全梯',w/2,h/2+6);});
+const signTex=()=>canvasTex(512,192,(g,w,h)=>{g.fillStyle='#0c9a50';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font=`700 104px ${FONT}`;g.textAlign='center';g.textBaseline='middle';g.fillText('安全梯 A',w/2,h/2+6);});
 const smokeTex=()=>canvasTex(256,256,(g)=>{for(let i=0;i<34;i++){const a=i*2.4,r=8+(i*37%62),x=128+Math.cos(a)*r,y=128+Math.sin(a)*r,s=34+(i*13%26),q=g.createRadialGradient(x,y,0,x,y,s),c=52+(i*17%30);q.addColorStop(0,`rgba(${c},${c},${c},.42)`);q.addColorStop(1,`rgba(${c},${c},${c},0)`);g.fillStyle=q;g.fillRect(0,0,256,256);}});
 
 export function makeRoom(){
@@ -96,7 +100,11 @@ export function makeRoom(){
   /* ---------- 走廊 ---------- */
   const hall=new THREE.Group();g.add(hall);const D=HALL.z0-HALL.z1,zc=(HALL.z0+HALL.z1)/2,LX=HALL.x*2,hw=(w,h,x,y,z,ry)=>plane(hall,w,h,M('#cfc6b6',{map:tex('wall',w/2,h/2)}),x,y,z,ry);
   const hf=add(hall,new THREE.PlaneGeometry(LX,D+.24),M('#ffffff',{map:tex('carpet',LX/1.7,1)}),0,-.002,zc+.06);hf.rotation.x=-Math.PI/2;const hc=add(hall,new THREE.PlaneGeometry(LX,D),M('#a89f90'),0,HALL.h,zc);hc.rotation.x=Math.PI/2;
-  hw(LX,HALL.h,0,HALL.h/2,HALL.z1,0);hw(HALL.x+a,HALL.h,(a-HALL.x)/2,HALL.h/2,HALL.z0,Math.PI);hw(HALL.x-b,HALL.h,(HALL.x+b)/2,HALL.h/2,HALL.z0,Math.PI);hw(dw,HALL.h-dh,dx,(HALL.h+dh)/2,HALL.z0,Math.PI);hw(D,HALL.h,-HALL.x,HALL.h/2,zc,Math.PI/2);hw(D,HALL.h,HALL.x,HALL.h/2,zc,-Math.PI/2);
+  {let x0=-HALL.x;for(const [l,r] of [[-7.2,-6.2],[5.35,6.35],[HALL.x,HALL.x]]){hw(l-x0,HALL.h,(l+x0)/2,HALL.h/2,HALL.z1,0);x0=r;}}
+  /* 通往安全梯 B 的岔路：兩邊各留一個口，沒用到的那邊用牆補上 */
+  const branch=[-6.7,5.85].map(x=>{const k=new THREE.Group(),d=4,wm=M('#cfc6b6',{map:tex('wall',1.2,1.25)});hall.add(k);k.position.set(x,0,HALL.z1);plane(k,d,HALL.h,wm,-.5,HALL.h/2,-d/2,Math.PI/2);plane(k,d,HALL.h,wm,.5,HALL.h/2,-d/2,-Math.PI/2);const f=add(k,new THREE.PlaneGeometry(1,d),M('#ffffff',{map:tex('carpet',.6,1.4)}),0,-.002,-d/2);f.rotation.x=-Math.PI/2;const c=add(k,new THREE.PlaneGeometry(1,d),M('#a89f90'),0,HALL.h,-d/2);c.rotation.x=Math.PI/2;plane(k,1,HALL.h,M('#7d8788'),0,HALL.h/2,-d);box(k,.7,.06,.06,metal,0,1,-d+.05);
+    return {k,wall:hw(1,HALL.h,x,HALL.h/2,HALL.z1,0)};});
+  hw(HALL.x+a,HALL.h,(a-HALL.x)/2,HALL.h/2,HALL.z0,Math.PI);hw(HALL.x-b,HALL.h,(HALL.x+b)/2,HALL.h/2,HALL.z0,Math.PI);hw(dw,HALL.h-dh,dx,(HALL.h+dh)/2,HALL.z0,Math.PI);hw(D,HALL.h,-HALL.x,HALL.h/2,zc,Math.PI/2);hw(D,HALL.h,HALL.x,HALL.h/2,zc,-Math.PI/2);
   for(let i=-3;i<=3;i++){const x=i*2.1;box(hall,1,2.12,.06,dark,x+.6,1.06,HALL.z1+.03);box(hall,.86,2.03,.07,wood,x+.6,1.02,HALL.z1+.04);if(Math.abs(x-dx)>1.3){box(hall,1,2.12,.06,dark,x,1.06,HALL.z0-.03);box(hall,.86,2.03,.07,wood,x,1.02,HALL.z0-.04);}}
   /* 走廊兩端：一邊安全梯，一邊電梯與儲藏室；每局換邊 */
   const endS=new THREE.Group(),endE=new THREE.Group();hall.add(endS,endE);const steel=M('#7d8788',{metalness:.35,roughness:.5});box(endS,.05,2.2,1.12,M('#59625f'),0,1.1,0);const sd=box(endS,.06,2.1,1,steel,-.01,1.05,0);box(endS,.06,.06,.8,metal,-.07,1.0,0);const sign=add(endS,new THREE.PlaneGeometry(.8,.3),new THREE.MeshBasicMaterial({map:signTex(),fog:false}),-.06,2.34,0);sign.rotation.y=-Math.PI/2;const stairHit=hitBox(endS,.14,2.1,1,-.03,1.05,0);
@@ -109,8 +117,8 @@ export function makeRoom(){
   const wisps=[];for(let i=0;i<18;i++){const p=new THREE.Sprite(new THREE.SpriteMaterial({map:st,color:new THREE.Color(5,5,5.2),transparent:true,opacity:0,depthWrite:false}));p.renderOrder=3;smoke.add(p);wisps.push(p);}
 
   const S={shake:0,dark:false,smoke:0,wisp:0,hot:0,fill:0,t:0,ts:0};
-  const api={g,bath,bathHit,winHit,handleHit,mapG,door,doorHit,desk,leg,legM,legHit,shoes,shoeHit,torch,torchHit,torchLens:tl,lighter,lighterHit,towel,towelHit,phone,phoneHit,screen:scr,arrows,stairHit,stairDoor:sd,hall,sign,endS,endE,light,bulb,S,
-    setSide(s){mapM.map&&mapM.map.dispose();mapM.map=mapTex(s);mapM.needsUpdate=true;const p=(o,k)=>{o.position.set(k*(HALL.x-.03),0,zc);o.rotation.y=k>0?0:Math.PI;};p(endS,s);p(endE,-s);},
+  const api={g,branch,bath,bathHit,winHit,handleHit,mapG,door,doorHit,desk,leg,legM,legHit,shoes,shoeHit,torch,torchHit,torchLens:tl,lighter,lighterHit,towel,towelHit,phone,phoneHit,screen:scr,arrows,stairHit,stairDoor:sd,hall,sign,endS,endE,light,bulb,S,
+    setSide(s){mapM.map&&mapM.map.dispose();mapM.map=mapTex(s);mapM.needsUpdate=true;const p=(o,k)=>{o.position.set(k*(HALL.x-.03),0,zc);o.rotation.y=k>0?0:Math.PI;};p(endS,s);p(endE,-s);branch.forEach((b,i)=>{const open=(i?1:-1)===-s;b.k.visible=open;b.wall.visible=!open;});},
     home(){shoes.position.set(-.72,0,-.12);shoes.rotation.set(0,1.15,0);g.attach(torch);torch.position.set(-.95,.86,-.06);torch.rotation.set(0,-.6,0);torch.scale.setScalar(1);lighter.position.set(-.97,.836,-.5);lighter.rotation.set(0,.7,0);lighter.visible=shoes.visible=torch.visible=true;
       api.rackTowel();g.attach(phone);phone.position.set(sill.position.x,.882,1.15);phone.rotation.set(0,.4,0);phone.scale.setScalar(1);tl.material.color.set('#8d9094');},
     rackTowel(){g.attach(towel);towel.position.set(-1.2,1.09,ROOM.n+.14);towel.rotation.set(0,0,0);towel.scale.set(.52,1,1);},
