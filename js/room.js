@@ -70,12 +70,23 @@ export function makeRoom(){
   const bath=new THREE.Group();bath.visible=false;g.add(bath);const bz=ROOM.s+.06;add(bath,new THREE.BoxGeometry(1.6,2.4,1.9),M('#ffffff',{map:tile,side:THREE.BackSide}),BX,1.2,bz+.95);const bi=new THREE.Group();bi.position.set(BX,0,bz+.03);bath.add(bi);bdoor(bi);
   box(bath,.36,.38,.5,white,BX+.5,.2,bz+1.5);box(bath,.4,.4,.16,white,BX+.5,.6,bz+1.8);box(bath,.45,.12,.36,white,BX-.55,.82,bz+1.65);box(bath,.42,.6,.02,M('#a9c3cf',{metalness:.6,roughness:.2}),BX-.55,1.5,bz+1.88);
   /* 鞋子、手電筒、打火機、毛巾、手機 */
-  const shoes=new THREE.Group();g.add(shoes);for(const s of [-1,1]){const k=new THREE.Group();k.position.x=s*.065;shoes.add(k);box(k,.1,.03,.28,M('#efe6d2'),0,.015,0);const u=add(k,new THREE.SphereGeometry(.05,14,10),M('#8a6a44'),0,.05,-.05);u.scale.set(.95,.8,1.8);box(k,.09,.08,.12,M('#6d5233'),0,.07,.07);}
+  /* 運動鞋：鞋底、鞋面、鞋口、鞋帶、鞋頭都做出來；鞋尖朝 -z */
+  const shoes=new THREE.Group();g.add(shoes);{
+    const L0=.27,lerp=(k,v)=>{const n=k.length-1;let i=0;while(i<n-1&&v>k[i+1][0])i++;const [a,x]=k[i],[b,y]=k[i+1],u=Math.min(1,Math.max(0,(v-a)/(b-a))),s=u*u*(3-2*u);return x+(y-x)*s;};
+    const wid=v=>lerp([[0,.022],[.08,.034],[.4,.036],[.7,.047],[.9,.04],[1,.014]],v),top=v=>lerp([[0,.082],[.12,.092],[.38,.088],[.62,.066],[.85,.043],[1,.02]],v),zz=v=>(.5-v)*L0;
+    const loft=(w,h,y0,m)=>{const N=26,K=18,p=[],ix=[];for(let i=0;i<=N;i++)for(let k=0;k<=K;k++){const a=k/K*Math.PI,c=Math.cos(a);p.push(Math.sign(c)*Math.pow(Math.abs(c),.75)*w(i/N),y0+Math.pow(Math.sin(a),.62)*h(i/N),zz(i/N));}for(let i=0;i<N;i++)for(let k=0;k<K;k++){const a=i*(K+1)+k,b=a+K+1;ix.push(a,a+1,b,b,a+1,b+1);}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setIndex(ix);q.computeVertexNormals();return new THREE.Mesh(q,m);};
+    const blue=M('#2f6fb5',{side:THREE.DoubleSide}),rub=M('#f7f7f2',{side:THREE.DoubleSide}),ink=M('#1c2530'),lace=M('#ffffff');
+    for(const s of [-1,1]){const k=new THREE.Group();k.position.x=s*.062;shoes.add(k);
+      const sh=new THREE.Shape();for(let i=0;i<=24;i++)sh[i?'lineTo':'moveTo'](wid(i/24)*1.1,-zz(i/24)*1.04);for(let i=24;i>=0;i--)sh.lineTo(-wid(i/24)*1.1,-zz(i/24)*1.04);const sole=add(k,new THREE.ExtrudeGeometry(sh,{depth:.026,bevelEnabled:false}),rub);sole.rotation.x=-Math.PI/2;
+      k.add(loft(wid,top,.022,blue));k.add(loft(v=>v<.84?0:wid(v)*1.05,v=>v<.84?0:top(v)*1.07,.023,rub));
+      const mouth=add(k,new THREE.SphereGeometry(1,20,12),ink,0,.105,.068);mouth.scale.set(.026,.012,.052);mouth.rotation.x=-.1;const rim=add(k,new THREE.TorusGeometry(1,.17,10,28),M('#1f4f86'),0,.108,.068);rim.rotation.x=Math.PI/2-.1;rim.scale.set(.029,.055,.03);
+      for(let i=0;i<4;i++){const v=.47+i*.085,b=box(k,.044-i*.003,.006,.009,lace,0,.024+top(v)*1.0,zz(v));b.rotation.x=-.32;b.rotation.y=(i%2?1:-1)*.16;}
+      for(const x of [-1,1]){const st=box(k,.003,.03,.05,lace,x*.037,.055,-.002);st.rotation.x=.5;}}}
   const shoeHit=hitBox(shoes,.32,.2,.36,0,.08,0);
   const torch=new THREE.Group();g.add(torch);const yel=M('#e7a71d',{roughness:.5});const tb=add(torch,new THREE.CylinderGeometry(.02,.02,.16,16),yel,0,0,.03);tb.rotation.x=Math.PI/2;const th=add(torch,new THREE.CylinderGeometry(.036,.022,.06,16),M('#25282b'),0,0,-.08);th.rotation.x=-Math.PI/2;const tl=add(torch,new THREE.CircleGeometry(.031,16),new THREE.MeshBasicMaterial({color:'#8d9094'}),0,0,-.112);tl.rotation.y=Math.PI;const torchHit=hitBox(torch,.16,.12,.28);
   const lighter=new THREE.Group();g.add(lighter);box(lighter,.025,.018,.06,M('#d3302b'),0,0,0);box(lighter,.025,.018,.018,metal,0,0,-.039);const lighterHit=hitBox(lighter,.12,.1,.14);
   const towel=new THREE.Group();g.add(towel);const tw=M('#f7f5ef');for(let i=0;i<3;i++){const r=add(towel,new THREE.CylinderGeometry(.055,.055,.32,14),tw,(i-1)*.325,0,0);r.rotation.z=Math.PI/2;}const towelHit=hitBox(towel,1,.22,.22);
-  box(g,.06,.03,.24,metal,-1.5,1.0,ROOM.n+.12);box(g,.06,.03,.24,metal,-1.06,1.0,ROOM.n+.12);
+  box(g,.06,.03,.24,metal,-1.42,1.0,ROOM.n+.12);box(g,.06,.03,.24,metal,-.98,1.0,ROOM.n+.12);
   const phone=new THREE.Group();g.add(phone);box(phone,.075,.01,.155,M('#20262b'),0,0,0);const scr=add(phone,new THREE.PlaneGeometry(.066,.14),new THREE.MeshBasicMaterial({color:'#5aa9d6'}),0,.006,0);scr.rotation.x=-Math.PI/2;const phoneHit=hitBox(phone,.18,.12,.26);
   /* 地震時掉落、震後的碎玻璃與掉下的畫 */
   const falls=[];[['#b98d5a',.3,.2,.24,1.5],['#9fb0c4',.26,.07,.2,1.2],['#c7b8a0',.26,.07,.2,.95]].forEach(([c,w,h,d,y],i)=>{const o=box(g,w,h,d,M(c),0,0,0);falls.push({o,y,t:.9+i*.8,x:.8+i*.16,z:-1.5+i*.14});});
@@ -100,9 +111,9 @@ export function makeRoom(){
   const S={shake:0,dark:false,smoke:0,wisp:0,hot:0,fill:0,t:0,ts:0};
   const api={g,bath,bathHit,winHit,handleHit,mapG,door,doorHit,desk,leg,legM,legHit,shoes,shoeHit,torch,torchHit,torchLens:tl,lighter,lighterHit,towel,towelHit,phone,phoneHit,screen:scr,arrows,stairHit,stairDoor:sd,hall,sign,endS,endE,light,bulb,S,
     setSide(s){mapM.map&&mapM.map.dispose();mapM.map=mapTex(s);mapM.needsUpdate=true;const p=(o,k)=>{o.position.set(k*(HALL.x-.03),0,zc);o.rotation.y=k>0?0:Math.PI;};p(endS,s);p(endE,-s);},
-    home(){shoes.position.set(-.62,0,.62);shoes.rotation.set(0,.5,0);g.attach(torch);torch.position.set(-1.0,.86,-.38);torch.rotation.set(0,-.6,0);torch.scale.setScalar(1);lighter.position.set(-.95,.836,.1);lighter.rotation.set(0,.7,0);lighter.visible=shoes.visible=torch.visible=true;
+    home(){shoes.position.set(-.72,0,-.12);shoes.rotation.set(0,1.15,0);g.attach(torch);torch.position.set(-.95,.86,-.06);torch.rotation.set(0,-.6,0);torch.scale.setScalar(1);lighter.position.set(-.97,.836,-.5);lighter.rotation.set(0,.7,0);lighter.visible=shoes.visible=torch.visible=true;
       api.rackTowel();g.attach(phone);phone.position.set(sill.position.x,.882,1.15);phone.rotation.set(0,.4,0);phone.scale.setScalar(1);tl.material.color.set('#8d9094');},
-    rackTowel(){g.attach(towel);towel.position.set(-1.28,1.09,ROOM.n+.14);towel.rotation.set(0,0,0);towel.scale.set(.52,1,1);},
+    rackTowel(){g.attach(towel);towel.position.set(-1.2,1.09,ROOM.n+.14);towel.rotation.set(0,0,0);towel.scale.set(.52,1,1);},
     setDark(d){S.dark=d;light.intensity=d?0:9;bulb.material.color.set(d?'#3a3a3a':'#fff0c4');},
     /* 震後狀態：畫掉下來、櫃門打開、碎玻璃 */
     setAfter(d){shards.visible=d;glass.visible=!d;if(d){pic.position.set(X-.32,.03,1.55);pic.rotation.set(-Math.PI/2,0,.5);}else{pic.position.set(X-.03,1.75,.1);pic.rotation.set(0,-Math.PI/2,0);}falls.forEach(f=>{f.o.visible=d;f.o.position.set(f.x,.05+f.o.geometry.parameters.height/2-.05,f.z);f.o.rotation.set(0,f.t,0);});wd[0].rotation.y=d?-1.3:0;wd[1].rotation.y=d?.5:0;vase.rotation.z=d?Math.PI/2:0;vase.position.y=d?.86:.915;S.ts=0;},

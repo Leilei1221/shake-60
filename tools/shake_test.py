@@ -1,6 +1,6 @@
 """模擬 Quest 3 與螢幕預覽，走完兩種結局、所有錯誤選項與重來。
-用法：python3 -m http.server 8791，再 python3 -u tools/shake_test.py [截圖資料夾] [out|hot|smoke|pc|pc7|sit]
-六段互不相干，可以同時各跑一段；不寫就依序全跑。"""
+用法：python3 -m http.server 8791，再 python3 -u tools/shake_test.py [截圖資料夾] [out|hot|hand|hand2|smoke|pc|pc7|sit]
+八段互不相干，可以同時各跑一段；不寫就依序全跑。"""
 import os, sys, pathlib
 from playwright.sync_api import sync_playwright
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'shots'); OUT.mkdir(exist_ok=True)
@@ -66,7 +66,7 @@ with sync_playwright() as p:
             obj('__g.room.handleHit'); pg.wait_for_function("__g.mode==='wrong'"); ok('[hot] 開門＝逃生失敗', ev(pg, '__g.panel.data.tag') == '逃生失敗'); shot('7_open'); btn('again'); until(pg, 'q7b', 'do')
             goal('bathHit'); shot('7_look_bath'); W(1200); ok('[hot] 只轉頭看浴室不會過去', ev(pg, '__g.where') == 'door'); step('bathHit'); pg.wait_for_function("__g.where==='bath'", timeout=5000); W(2600); shot('7_bath'); pg.wait_for_function("__g.mode==='wrong'"); W(400); shot('7_bath_fail'); ok('[hot] 真的踏步進浴室＝逃生失敗', ev(pg, '__g.panel.data.tag') == '逃生失敗'); btn('again'); until(pg, 'q7b', 'do')
             w = ev(pg, '__g.wrongs'); step('winHit'); pg.wait_for_function("__g.where==='window'&&__g.mode==='wrong'", timeout=5000); ok('[hot] 沒塞門縫先到窗邊：提醒但不扣星', ev(pg, '__g.wrongs') == w); W(500); btn('cont'); until(pg, 'q7b', 'do'); ok('[hot] 回到門邊', ev(pg, '__g.where') == 'door')
-            obj('__g.room.towelHit'); W(500); ok('[hot] 毛巾在手上，還沒塞', ev(pg, '__g.room.towel.parent!==__g.room.g') and ev(pg, '__g.mode') == 'do'); shot('7_hold'); ev(pg, 'dev.position.y=1.0;aim([-.35,.05,-2.3],[-.35,.3,-2.1])'); W(1200); ev(pg, 'look([-.35,.2,-2.3])'); W(300); shot('7_towel'); ok('[hot] 彎腰把毛巾塞到門縫', ev(pg, '__g.room.towel.position.y') < .1 and ev(pg, '__g.mode') == 'do'); ev(pg, 'dev.position.y=1.6'); W(300)
+            obj('__g.room.towelHit'); W(500); ok('[hot] 毛巾在手上，還沒塞', ev(pg, '__g.room.towel.position.y') > .3 and ev(pg, '__g.panel.data.act').startswith('拿到毛巾') and ev(pg, '__g.mode') == 'do'); shot('7_hold'); ev(pg, 'dev.position.y=1.0;aim([-.35,.05,-2.3],[-.35,.3,-2.1])'); W(1200); ev(pg, 'look([-.35,.2,-2.3])'); W(300); shot('7_towel'); ok('[hot] 彎腰把毛巾塞到門縫', ev(pg, '__g.room.towel.position.y') < .1 and ev(pg, '__g.mode') == 'do'); ev(pg, 'dev.position.y=1.6'); W(300)
             goal('winHit'); shot('7_look_win'); step('winHit'); pg.wait_for_function("__g.where==='window'&&__g.mode==='do'", timeout=5000); W(900); ev(pg, 'look([-1.6,1.1,1.2])'); W(500); shot('8_window'); obj('__g.room.phoneHit'); W(800); ok('[hot] 拿到手機，還沒打', ev(pg, '__g.mode') == 'do'); ev(pg, '{const h=head();aim([h[0],h[1]+.5,h[2]-1],[h[0]+.12,h[1]-.05,h[2]])}'); W(500); ok('[hot] 舉到耳邊就打 119', ev(pg, '__g.panel.data.tag') == '119'); shot('8_call')
         else:
             until(pg, 'q7a', 'ask'); W(600); ev(pg, 'look([-.35,.4,-3.7])'); W(500); shot('7_hall'); obj('__g.room.arrows[0].hit'); pg.wait_for_function("__g.mode==='wrong'"); W(600); ok('[out] 走錯邊到電梯', ev(pg, '__g.where') == 'end'); ev(pg, 'look([-7.6,1.4,-3.4])'); W(500); shot('7_elev')
@@ -85,6 +85,41 @@ with sync_playwright() as p:
         x, y = at('wp(__g.room.legHit)'); pg.mouse.move(x, y); pg.mouse.down(); until(pg, 'q4', 'ask'); pg.mouse.up(); pg.screenshot(path=OUT / 'pc_4_dark.png'); clk('wp(__g.room.shoeHit)'); clk('wp(__g.room.torchHit)'); ok('滑鼠拿齊兩樣', ev(pg, '__g.has.shoes&&__g.has.torch'), ev(pg, '__g.has'))
         until(pg, 'q6', 'ask'); bt('o1'); clk('[-.45,1.0,-2.3]'); ok('點門板檢查', ev(pg, '__g.mode') == 'open'); clk('[-.45,1.0,-2.3]'); until(pg, 'q7a', 'ask'); pg.screenshot(path=OUT / 'pc_5_hall.png')
         clk('wp(__g.room.arrows[0].hit)'); pg.wait_for_function("__g.mode==='stairs'"); W(700); pg.screenshot(path=OUT / 'pc_6_stairs.png'); clk('wp(__g.room.stairHit)'); pg.wait_for_function("__g.mode==='end'"); W(1200); pg.screenshot(path=OUT / 'pc_7_end.png'); ok('滑鼠走到結局', True); pg.close()
+    HAND = '''()=>{const T=__g.THREE;window.R=()=>__g.pointers.find(p=>p.src&&p.src.hand&&p.src.handedness==='right');window.H=dev.hands.right;
+      window.frames=n=>new Promise(r=>{const s=__g.renderer.xr.getSession();const f=()=>n--?s.requestAnimationFrame(f):r();f();});
+      window.hw=k=>R().hand[k].clone().add(__g.rig.position);
+      window.put=async(k,to,n=4)=>{for(let i=0;i<n;i++){const c=hw(k),p=H.position;p.set(p.x+to[0]-c.x,p.y+to[1]-c.y,p.z+to[2]-c.z);await frames(3);}return hw(k).distanceTo(new T.Vector3(...to));};
+      window.front=(id,d)=>{const m=__g.panel.mesh,n=new T.Vector3(0,0,1).transformDirection(m.matrixWorld);return __g.panel.point(id).addScaledVector(n,d).toArray();};
+      window.pokeAt=async(id)=>{await put('tip',front(id,.08));const a=front(id,.08),b=front(id,-.004);for(let i=1;i<=6;i++)await put('tip',a.map((v,j)=>v+(b[j]-v)*i/6),1);await frames(14);};
+      window.away=async()=>{const h=head();await put('tip',[h[0]+.25,h[1]-.7,h[2]-.1]);};window.ppos=()=>__g.panel.g.position.toArray();}'''
+    def handpage(door):
+        pg = page(True); pg.evaluate("dev.primaryInputMode='hand'"); pg.evaluate(f'__g.force({{side:1,door:"{door}"}})'); pg.click('#xr'); until(pg, 'checkin', 'checkin'); pg.evaluate(HAND); pg.wait_for_function('R()&&R().hand.ok'); return pg
+    moved = lambda a, b: max(abs(x - y) for x, y in zip(a, b))
+    if MODE in ('all', 'hand'):
+        # 徒手：只用食指點、手碰，全程不捏合
+        pg = handpage('hot'); W = pg.wait_for_timeout; shot = lambda k: pg.screenshot(path=OUT / f'hand_{k}.png')
+        a = ev(pg, 'ppos()'); d = ev(pg, "__g.panel.g.position.distanceTo(new __g.THREE.Vector3(...head()))"); ok(f'說明板伸手點得到（{d:.2f} 公尺）', d < .6)
+        for to in ('[-1,1.2,-2]', '[.6,1.4,-2]', '[-.4,.6,-2.3]'): ev(pg, f'look({to})'); W(500)
+        ok('轉頭看四周，選單不會動', moved(a, ev(pg, 'ppos()')) < .001); ev(pg, "look(pt('ready'))"); ev(pg, "put('tip',front('ready',.05))"); W(500); shot('0_hover'); ok('手指停在按鈕前面不算', ev(pg, '__g.mode') == 'checkin')
+        ev(pg, "pokeAt('ready')"); until(pg, 'q1', 'ask'); ok('食指點一下按鈕', True); ev(pg, 'away()'); ev(pg, 'look([-1,.9,-1.6])'); W(400); a = ev(pg, 'ppos()'); ev(pg, "look(pt('o2'))"); W(600); shot('1_ask'); ok('地震中轉頭找答案，選單不會動', moved(a, ev(pg, 'ppos()')) < .001)
+        ev(pg, "pokeAt('o0')"); W(300); ok('點到的就是要選的答案', ev(pg, '__g.mode') == 'wrong' and ev(pg, '__g.panel.data.tag') == '這個選擇很危險', ev(pg, '__g.panel.data')); W(500); ok('手指還插在板子上不會連點', ev(pg, '__g.mode') == 'wrong'); ev(pg, "pokeAt('again')"); until(pg, 'q1', 'ask')
+        ev(pg, 'away()'); ev(pg, 'dev.position.y=.95'); until(pg, 'q2', 'ask'); ev(pg, 'look(wp(__g.room.legHit))'); ev(pg, '{const l=wp(__g.room.legHit);put("grasp",[l[0]-.06,.4,l[2]+.06])}'); W(1500); shot('2_leg'); ok('手扶著桌腳就開始計時，不用捏合', ev(pg, '__g.mode') == 'do' and not ev(pg, 'R().hand.closed'))
+        ev(pg, 'H.connected=false'); W(500); ev(pg, 'H.connected=true'); until(pg, 'q4', 'ask'); ok('手短暫看不到也能完成', True); ev(pg, 'dev.position.y=1.6'); W(300); ev(pg, 'away()'); ev(pg, 'look([-.75,.4,-.1])'); W(500); shot('4_items')
+        ev(pg, 'put("grasp",wp(__g.room.torchHit))'); W(700); ok('手碰到手電筒就拿起來', ev(pg, '__g.has.torch')); ev(pg, 'dev.position.y=1.0;look(wp(__g.room.shoeHit))'); ev(pg, 'put("grasp",wp(__g.room.shoeHit))'); W(700); ok('蹲下碰到鞋子就穿上', ev(pg, '__g.has.shoes')); ev(pg, 'dev.position.y=1.6'); ev(pg, 'away()')
+        until(pg, 'q6', 'ask'); ev(pg, 'look([-.35,1.2,-2.3])'); W(400); shot('6_door'); ev(pg, 'put("tip",[-.5,1.2,-2.2])'); W(1700); shot('6_hot'); ok('手靠近門板就檢查到燙', ev(pg, '__g.room.S.hot') == 1); ev(pg, 'away()'); until(pg, 'q7b', 'do')
+        ev(pg, 'put("tip",wp(__g.room.handleHit))'); W(900); ok('手只是掠過門把，不會誤判成開門', ev(pg, '__g.mode') == 'do'); ev(pg, 'look(wp(__g.room.towelHit))'); ev(pg, 'put("grasp",wp(__g.room.towelHit))'); W(700); ev(pg, 'put("grasp",[-.7,1.1,-1.95])'); W(200); shot('7_towel'); ok('手碰到毛巾就拿起來', ev(pg, '__g.panel.data.act').startswith('拿到毛巾'))
+        ev(pg, 'dev.position.y=1.0;look([-.35,.1,-2.3])'); ev(pg, 'put("grasp",[-.4,.2,-2.1])'); W(1000); shot('7_seal'); ok('彎腰把毛巾塞到門縫', ev(pg, '__g.room.towel.position.y') < .1); ev(pg, 'dev.position.y=1.6'); ev(pg, 'away()')
+        ev(pg, "{look(wp(__g.room.winHit));const a=head(),b=wp(__g.room.winHit),x=b[0]-a[0],z=b[2]-a[2],l=Math.hypot(x,z);dev.position.x+=x/l*.5;dev.position.z+=z/l*.5;}"); W(60); ev(pg, 'look(wp(__g.room.winHit))'); pg.wait_for_function("__g.where==='window'&&__g.mode==='do'", timeout=6000); W(700)
+        ev(pg, 'look(wp(__g.room.phoneHit))'); ev(pg, 'put("grasp",wp(__g.room.phoneHit))'); W(700); shot('8_phone'); ok('手碰到手機就拿起來', ev(pg, '__g.panel.data.act').startswith('把手機')); ev(pg, '{const h=head();put("grasp",[h[0]+.12,h[1]-.04,h[2]])}'); W(500); ok('舉到耳邊就打 119', ev(pg, '__g.panel.data.tag') == '119'); ev(pg, 'away()')
+        pg.wait_for_function("__g.mode==='end'", timeout=15000); W(1000); ok('徒手走到結局，全程沒有捏合', True); shot('9_end'); pg.close()
+    if MODE in ('all', 'hand2'):
+        # 徒手：安全局的門把、走廊踏步、推安全梯門；檢查門時不會誤點選項
+        pg = handpage('safe'); W = pg.wait_for_timeout; shot = lambda k: pg.screenshot(path=OUT / f'hand2_{k}.png')
+        ev(pg, "__g.setup('q6')"); until(pg, 'q6', 'ask'); ev(pg, 'away()'); ev(pg, 'look([-.35,1.2,-2.3])'); ev(pg, 'put("tip",[-.5,1.2,-2.2])'); W(1700); ok('伸手摸門時沒有誤點選項', ev(pg, '__g.mode') == 'open', ev(pg, '[__g.mode,__g.panel.data.tag]')); W(300); shot('6_open')
+        ev(pg, 'put("grasp",wp(__g.room.handleHit))'); W(600); ok('手握到門把就開門', ev(pg, '__g.mode') == 'move'); ev(pg, 'away()'); until(pg, 'q7a', 'ask'); ev(pg, 'look([-.35,1.3,-3.7])'); W(400); shot('7_hall'); h = ev(pg, 'head()')
+        ev(pg, f'look([7,1.4,{h[2]}])'); W(900); ok('走廊只轉頭不會過去，也看不到遠處的安全梯燈牌', ev(pg, '__g.where') == 'hall' and not ev(pg, '__g.room.sign.visible')); shot('7_right'); ev(pg, 'dev.position.x+=.5'); pg.wait_for_function("__g.mode==='stairs'", timeout=6000); W(700); ok('往右踏一步走到安全梯', ev(pg, '__g.where') == 'end'); ev(pg, 'look(wp(__g.room.stairHit))'); W(300); shot('8_stairs')
+        ev(pg, '{const s=wp(__g.room.stairHit);put("tip",[s[0]-.05,1.2,s[2]])}'); W(700); pg.wait_for_function("__g.mode==='end'", timeout=8000); ok('伸手推開安全梯的門', True)
+        ev(pg, "__g.setup('q4')"); until(pg, 'q4', 'ask'); ev(pg, 'away()'); ev(pg, 'look(wp(__g.room.lighterHit))'); ev(pg, 'put("grasp",wp(__g.room.lighterHit))'); W(900); ok('手只是碰到打火機不算選它', ev(pg, '__g.mode') == 'ask'); ev(pg, 'H.updatePinchValue(1)'); W(500); ok('真的拿起打火機才算', ev(pg, '__g.mode') == 'wrong'); pg.close()
     if MODE in ('all', 'smoke'):
         # 門縫有煙：直接從第 6 題開始
         pg = page(True); W = pg.wait_for_timeout; shot = lambda k: pg.screenshot(path=OUT / f'xr_smoke_{k}.png')
