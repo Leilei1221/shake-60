@@ -50,11 +50,11 @@ export function makeRoom(){
   const doorHit=hitBox(door,dw,dh,.1,dw/2,dh/2,.02);
   /* 書桌：會滑動，桌下可以躲 */
   const desk=new THREE.Group();desk.position.set(-1.27,0,-.3);g.add(desk);const legM=wood.clone(),legs=[];box(desk,.84,.05,1.5,wood,0,.8,0);box(desk,.76,.08,1.4,dark,0,.74,0);
-  for(const x of [-.36,.36])for(const z of [-.69,.69]){const m=x>0&&z<0?legM:wood;legs.push(box(desk,.08,.78,.08,m,x,.39,z));}
-  const leg=legs[2],legHit=hitBox(desk,.2,.78,.2,.36,.39,-.69);
+  for(const x of [-.36,.36])for(const z of [-.69,.69])legs.push(box(desk,.08,.78,.08,legM,x,.39,z));
+  const leg=legs[2],legHits=legs.map(l=>hitBox(desk,.2,.78,.2,l.position.x,.39,l.position.z)),legHit=legHits[2];  /* 四支桌腳都可以握 */
   const glass=add(desk,new THREE.CylinderGeometry(.035,.03,.12,12),M('#cfe6ee',{transparent:true,opacity:.55}),-.05,.885,.35),vase=add(desk,new THREE.CylinderGeometry(.03,.05,.18,12),M('#8d8478'),-.2,.915,-.4);
   /* 床、衣櫃、掛畫、吊燈、窗 */
-  box(g,1.05,.3,2.1,wood,1.15,.2,.05);box(g,1.0,.2,2.0,white,1.15,.44,.07);box(g,1.06,.1,1.35,M('#e9e6df'),1.15,.55,.42);box(g,1.05,1,.08,wood,1.15,.5,-1.02);const pil=add(g,new THREE.SphereGeometry(.3,18,12),white,1.15,.6,-.68);pil.scale.set(1,.3,.62);
+  const bed=new THREE.Group();g.add(bed);box(bed,1.05,.3,2.1,wood,1.15,.2,.05);box(bed,1.0,.2,2.0,white,1.15,.44,.07);box(bed,1.06,.1,1.35,M('#e9e6df'),1.15,.55,.42);box(bed,1.05,1,.08,wood,1.15,.5,-1.02);const pil=add(bed,new THREE.SphereGeometry(.3,18,12),white,1.15,.6,-.68);pil.scale.set(1,.3,.62);
   /* 衣櫃：米白、比房門矮、裡面掛衣服，避免被看成另一扇門 */
   const ward=new THREE.Group(),cream=M('#f6f1e4'),trim=M('#cfc4ab'),inner=M('#b9ad95'),WH=1.65;ward.position.set(1.0,0,-1.98);g.add(ward);box(ward,.76,WH-.04,.03,inner,0,WH/2,-.27);for(const x of [-.38,.38])box(ward,.04,WH,.58,cream,x,WH/2,0);for(const y of [.05,.42])box(ward,.72,.04,.56,cream,0,y,0);box(ward,.86,.05,.66,trim,0,WH,.01);
   const rod=add(ward,new THREE.CylinderGeometry(.012,.012,.72,8),metal,0,1.5,0);rod.rotation.z=Math.PI/2;
@@ -94,7 +94,20 @@ export function makeRoom(){
   const phone=new THREE.Group();g.add(phone);box(phone,.075,.01,.155,M('#20262b'),0,0,0);const scr=add(phone,new THREE.PlaneGeometry(.066,.14),new THREE.MeshBasicMaterial({color:'#5aa9d6'}),0,.006,0);scr.rotation.x=-Math.PI/2;const phoneHit=hitBox(phone,.18,.12,.26);
   /* 地震時掉落、震後的碎玻璃與掉下的畫 */
   const falls=[];[['#b98d5a',.3,.2,.24,1.5],['#9fb0c4',.26,.07,.2,1.2],['#c7b8a0',.26,.07,.2,.95]].forEach(([c,w,h,d,y],i)=>{const o=box(g,w,h,d,M(c),0,0,0);falls.push({o,y,t:.9+i*.8,x:.8+i*.16,z:-1.5+i*.14});});
-  const shards=new THREE.Group();g.add(shards);const gl=M('#cfe3ea',{metalness:.2,roughness:.15,transparent:true,opacity:.75,side:THREE.DoubleSide});for(let i=0;i<22;i++){const s=.03+(i*7%5)*.014,t=add(shards,new THREE.CircleGeometry(s,3),gl,-.35+((i*41%100)/100-.5)*1,.006+i*.0004,-1.25+((i*67%100)/100)*1);t.rotation.set(-Math.PI/2,0,i*1.7);}
+  /* 碎玻璃：大小不一的多邊形碎片，各自微微翹起，手電筒掃過會閃 */
+  const shards=new THREE.Group();g.add(shards);{const R=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v);},p=[],e=[];
+    const piece=(n,cx,cz,s)=>{const k=3+Math.floor(R(n)*3),q=[],a0=R(n+.1)*6.3,tx=(R(n+.2)-.5)*.5,tz=(R(n+.3)-.5)*.5,st=.45+R(n+.4)*.55;for(let i=0;i<k;i++){const a=a0+(i+R(n+i*.7+.5)*.55)/k*6.283,r=s*(.55+R(n+i*.9+.6)*.6),x=Math.cos(a)*r,z=Math.sin(a)*r*st;q.push([cx+x,x*tx+z*tz,cz+z]);}const lo=Math.min(...q.map(v=>v[1]));q.forEach(v=>{v[1]+=.005-lo;});for(let i=1;i<k-1;i++)p.push(...q[0],...q[i+1],...q[i]);for(let i=0;i<k;i++)e.push(...q[i],...q[(i+1)%k]);};
+    for(let i=0;i<70;i++){const a=R(i+200)*6.283,r=Math.pow(R(i+300),.7)*.62;piece(i+1,-.35+Math.cos(a)*r*.85,-1.0+Math.sin(a)*r,i<14?.045+R(i+400)*.035:.008+R(i+500)*.02);}
+    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(p,3));sg.computeVertexNormals();shards.add(new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:'#a9c6d2',roughness:.12,metalness:.35,transparent:true,opacity:.42,side:THREE.DoubleSide,depthWrite:false})));
+    const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(e,3));shards.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:'#dcecf2',transparent:true,opacity:.6})));}
+  /* 家具底下的柔和陰影：先畫好的貼圖，不用即時陰影，眼鏡才跑得順 */
+  const blobT=canvasTex(128,128,(c,w,h)=>{c.filter='none';const d=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const f=v=>{const u=Math.min(v,1-v)/.24;return u>=1?1:u*u*(3-2*u);};d.data[(y*w+x)*4+3]=255*f((x+.5)/w)*f((y+.5)/h);}c.putImageData(d,0,0);});
+  const blob=(p,w,d,x,z,o=.55,y=.003)=>{const m=add(p,new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:blobT,transparent:true,opacity:o,depthWrite:false}),x,y,z);m.rotation.x=-Math.PI/2;return m;};
+  blob(desk,1.15,1.8,0,0,.5);blob(g,1.45,2.55,1.15,.03,.65);blob(ward,1.0,.86,0,.05,.6);const shoeShade=blob(shoes,.34,.4,0,0,.6,.004);
+  const edge=add(g,new THREE.PlaneGeometry(W,L),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(128,176,(c,w,h)=>{const d=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const m=Math.min(x,w-1-x,y,h-1-y)/20;d.data[(y*w+x)*4+3]=m<1?120*(1-m)*(1-m):0;}c.putImageData(d,0,0);})}),0,.0025,0);edge.rotation.x=-Math.PI/2;
+  /* 停電後：窗外的光斜斜照進來，地上有窗框的影子 */
+  const moonG=new THREE.Group();g.add(moonG);moonG.visible=false;{const pt=add(moonG,new THREE.PlaneGeometry(1.75,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending,map:canvasTex(256,256,(c,w,h)=>{c.filter='blur(5px)';for(const y of [44,136]){c.beginPath();c.moveTo(26,y-14);c.lineTo(220,y+18);c.lineTo(220,y+92);c.lineTo(26,y+60);c.closePath();const q=c.createLinearGradient(20,0,226,0);q.addColorStop(0,'rgba(120,160,225,.95)');q.addColorStop(1,'rgba(70,105,175,.25)');c.fillStyle=q;c.fill();}})}),-.6,.0035,1.45);pt.rotation.x=-Math.PI/2;}
+  const moon=new THREE.SpotLight('#86a9ea',0,9,.8,.9,1);moon.position.set(-X-.5,2.3,1.75);moon.target.position.set(.5,.2,-.3);g.add(moon,moon.target);
   const dustG=new THREE.BufferGeometry(),dp=new Float32Array(180);for(let i=0;i<60;i++){dp[i*3]=(i*37%100/100-.5)*W*.95;dp[i*3+1]=i*61%100/100*H;dp[i*3+2]=(i*83%100/100-.5)*L*.95;}dustG.setAttribute('position',new THREE.BufferAttribute(dp,3));const dust=new THREE.Points(dustG,new THREE.PointsMaterial({color:'#efe4cd',size:.018,transparent:true,opacity:.8}));g.add(dust);
 
   /* ---------- 走廊 ---------- */
@@ -117,12 +130,15 @@ export function makeRoom(){
   const wisps=[];for(let i=0;i<18;i++){const p=new THREE.Sprite(new THREE.SpriteMaterial({map:st,color:new THREE.Color(5,5,5.2),transparent:true,opacity:0,depthWrite:false}));p.renderOrder=3;smoke.add(p);wisps.push(p);}
 
   const S={shake:0,dark:false,smoke:0,wisp:0,hot:0,fill:0,t:0,ts:0};
-  const api={g,branch,bath,bathHit,winHit,handleHit,mapG,door,doorHit,desk,leg,legM,legHit,shoes,shoeHit,torch,torchHit,torchLens:tl,lighter,lighterHit,towel,towelHit,phone,phoneHit,screen:scr,arrows,stairHit,stairDoor:sd,hall,sign,endS,endE,light,bulb,S,
+  const looks=(p,...skip)=>p.children.filter(o=>!skip.includes(o));
+  const slots={shoes:{into:shoes,hide:looks(shoes,shoeHit,shoeShade)},torch:{into:torch,hide:looks(torch,torchHit,tl)},lighter:{into:lighter,hide:looks(lighter,lighterHit)},towel:{into:towel,hide:looks(towel,towelHit)},bed:{into:bed,hide:looks(bed)}};
+  const api={g,slots,branch,bath,bathHit,winHit,handleHit,mapG,door,doorHit,desk,leg,legM,legHit,legHits,shoes,shoeHit,torch,torchHit,torchLens:tl,lighter,lighterHit,towel,towelHit,phone,phoneHit,screen:scr,arrows,stairHit,stairDoor:sd,hall,sign,endS,endE,light,bulb,S,
     setSide(s){mapM.map&&mapM.map.dispose();mapM.map=mapTex(s);mapM.needsUpdate=true;const p=(o,k)=>{o.position.set(k*(HALL.x-.03),0,zc);o.rotation.y=k>0?0:Math.PI;};p(endS,s);p(endE,-s);branch.forEach((b,i)=>{const open=(i?1:-1)===-s;b.k.visible=open;b.wall.visible=!open;});},
     home(){shoes.position.set(-.72,0,-.12);shoes.rotation.set(0,1.15,0);g.attach(torch);torch.position.set(-.95,.86,-.06);torch.rotation.set(0,-.6,0);torch.scale.setScalar(1);lighter.position.set(-.97,.836,-.5);lighter.rotation.set(0,.7,0);lighter.visible=shoes.visible=torch.visible=true;
       api.rackTowel();g.attach(phone);phone.position.set(sill.position.x,.882,1.15);phone.rotation.set(0,.4,0);phone.scale.setScalar(1);tl.material.color.set('#8d9094');},
     rackTowel(){g.attach(towel);towel.position.set(-1.2,1.09,ROOM.n+.14);towel.rotation.set(0,0,0);towel.scale.set(.52,1,1);},
-    setDark(d){S.dark=d;light.intensity=d?0:9;bulb.material.color.set(d?'#3a3a3a':'#fff0c4');},
+    setMoon(on){moon.intensity=on?5:0;moonG.visible=on;},
+    setDark(d){S.dark=d;api.setMoon(d);light.intensity=d?0:9;bulb.material.color.set(d?'#3a3a3a':'#fff0c4');},
     /* 震後狀態：畫掉下來、櫃門打開、碎玻璃 */
     setAfter(d){shards.visible=d;glass.visible=!d;if(d){pic.position.set(X-.32,.03,1.55);pic.rotation.set(-Math.PI/2,0,.5);}else{pic.position.set(X-.03,1.75,.1);pic.rotation.set(0,-Math.PI/2,0);}falls.forEach(f=>{f.o.visible=d;f.o.position.set(f.x,.05+f.o.geometry.parameters.height/2-.05,f.z);f.o.rotation.set(0,f.t,0);});wd[0].rotation.y=d?-1.3:0;wd[1].rotation.y=d?.5:0;vase.rotation.z=d?Math.PI/2:0;vase.position.y=d?.86:.915;S.ts=0;},
     startShake(){S.shake=1;S.ts=0;falls.forEach(f=>{f.o.visible=false;});},stopShake(){S.shake=0;},

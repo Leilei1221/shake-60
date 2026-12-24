@@ -146,5 +146,23 @@ with sync_playwright() as p:
         # 不方便蹲下：選了正確答案就直接躲進桌下
         clk = lambda e: (lambda v: (pg.mouse.click(*v), pg.wait_for_timeout(500)))(pg.evaluate("e=>{const v=new __g.THREE.Vector3(...eval(e)).project(__g.camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}", e))
         pg = page(False); W = pg.wait_for_timeout; pg.check('#sit'); pg.click('#desk'); until(pg, 'checkin', 'checkin'); clk("pt('ready')"); until(pg, 'q1', 'ask'); clk("pt('o1')"); until(pg, 'q2', 'ask'); ok('不方便蹲下也能過第 1 題', True); pg.close()
+    if MODE in ('all', 'legs', 'legs2'):
+        # 四支桌腳：徒手（legs）或手把（legs2），抓哪一支都要能撐到搖晃停止
+        xr2 = MODE == 'legs2'; name = '手把' if xr2 else '徒手'
+        if xr2: pg = page(True); pg.evaluate('__g.force({side:1,door:"safe"})'); pg.click('#xr'); until(pg, 'checkin', 'checkin')
+        else: pg = handpage('safe')
+        W = pg.wait_for_timeout; ev(pg, 'dev.position.y=.95'); L = '__g.room.legHits[%d]'; names = ['靠牆、靠門', '靠牆、靠窗', '外側、靠門', '外側、靠窗']
+        for i in range(4):
+            ev(pg, "__g.setup('q2')"); until(pg, 'q2', 'ask'); W(500)
+            if not xr2: ev(pg, 'away()')
+            if i == 0 and not xr2:
+                ev(pg, "look(pt('o1'))"); W(300); ev(pg, "put('tip',front('o1',.06))"); W(900); ok('手停在選單前，不會被當成抓桌腳', ev(pg, '__g.mode') == 'ask'); ev(pg, 'away()')
+            ev(pg, f'look(wp({L % i}))'); W(500)
+            if xr2:
+                ev(pg, f'aim(wp({L % i}))'); W(300); ev(pg, 'trig(1)')
+            else: ev(pg, '{const l=wp(%s);put("grasp",[l[0]+.05,.4,l[2]])}' % (L % i))
+            W(1300); go = ev(pg, "__g.mode") == 'do'; pg.screenshot(path=OUT / f'{MODE}_{i}.png'); until(pg, 'q4', 'ask'); ok(f'{name}抓「{names[i]}」的桌腳，撐到搖晃停止', go and ev(pg, '__g.cur') == 'q4')
+            if xr2: ev(pg, 'trig(0)')
+        pg.close()
     ok('沒有程式錯誤', not ERR, ERR[:5]); b.close()
 print(f'全部通過，共 {n} 項')

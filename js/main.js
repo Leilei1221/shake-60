@@ -3,6 +3,7 @@
  * 防暈：只有物品晃，視角絕不晃；移動一律淡出後定點換位置。 */
 import * as THREE from 'three';
 import {makeRoom,ROOM,HALL} from './room.js';
+import {loadModels} from './models.js';
 import {makePanel} from './panel.js';
 import {makeHand} from './hands.js';
 import {Q,END,DO,FOUND} from './content.js';
@@ -13,7 +14,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1016');
 const rig=new THREE.Group(),camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.03,40);camera.rotation.order='YXZ';camera.position.set(0,1.6,0);rig.add(camera);scene.add(rig);
 const hemi=new THREE.HemisphereLight('#fff1dc','#8a7258',1.5);scene.add(hemi);
 const spot=new THREE.SpotLight('#fff3d0',0,12,.5,.55,1.2);spot.target.position.set(0,0,-1);const beam=new THREE.Group();beam.add(spot,spot.target);camera.add(beam);  /* 一開始就放好，燈的數量不變，眼鏡不用中途重編著色器 */
-const room=makeRoom(),panel=makePanel();scene.add(room.g,panel.g);
+const room=makeRoom(),panel=makePanel();scene.add(room.g,panel.g);loadModels(room.slots);
 const veil=new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0,side:THREE.BackSide,depthTest:false,depthWrite:false,fog:false}));veil.renderOrder=99;veil.visible=false;camera.add(veil);
 const imgs={};for(const k of ['end_out','end_in']){imgs[k]=new Image();imgs[k].src=`assets/${k}.webp`;}
 
@@ -70,7 +71,7 @@ function doStep(){holdT=touchT=0;mode='do';
 
 /* ---------- 每一題的場景：每次都從頭把世界擺好，重來也用同一套 ---------- */
 function reset(){pointers.forEach(p=>{p.held=null;});room.S.smoke=room.S.wisp=room.S.leak=room.S.hot=room.S.fill=0;room.bath.visible=false;hold=null;room.S.sm=0;room.stopShake();room.S.amp=0;rumble(0);alarming=false;room.home();room.door.rotation.y=0;room.stairDoor.position.z=0;has={shoes:false,torch:false};camera.add(beam);beam.position.set(.15,-.1,0);beam.rotation.set(0,0,0);spot.intensity=0;setLight(false);room.setAfter(false);room.arrows.forEach(a=>{a.o.visible=false;});room.legM.emissive.set('#000');room.mapG.visible=false;retry=0;}
-function setLight(dark){room.setDark(dark);hemi.intensity=dark?.95:1.5;hemi.color.set(dark?'#8fb0dd':'#fff1dc');}
+function setLight(dark){room.setDark(dark);hemi.intensity=dark?.5:1.5;hemi.color.set(dark?'#8fb0dd':'#fff1dc');}
 function giveTorch(ptr){has.torch=true;if(ptr?.kind==='xr'&&ptr.src?.handedness)torchHand=ptr.src.handedness;spot.intensity=11;room.torchLens.material.color.set('#fff6d8');room.torch.visible=xr();if(!xr()){camera.add(beam);beam.position.set(.15,-.1,0);beam.rotation.set(0,0,0);}}
 function setup(id){
   gen++;anims.clear();mode='move';cur=id;const my=gen,o0=veil.visible?veil.material.opacity:0;veil.visible=true;
@@ -88,7 +89,7 @@ function build(id){
   if(id==='q7a'){go('hall',[0,-.6],()=>{equipped();hallLight();room.arrows.forEach(a=>{a.o.visible=true;});ask('q7a');});return;}
   if(id==='q7b'){go('door',[0,-.05],()=>{equipped();showFound();free();});return;}
 }
-function hallLight(){hemi.intensity=.5;}
+function hallLight(){hemi.intensity=.5;room.setMoon(false);}
 function shakePulse(){const my=gen;(function p(){if(my!==gen||!room.S.shake)return;pointers.forEach(q=>pulse(q,.35,120));wait(.25,p);})();}
 
 /* ---------- 動作完成 ---------- */
@@ -162,7 +163,9 @@ function pick(ptr){
   const ph=ptr.ray.intersectObject(panel.mesh,false)[0],pb=ph&&panel.hit(ph.uv);if(pb)return {panel:pb,dist:ph.distance,isPanel:true};
   if(ptr.kind==='xr'){let b=null,bd=.14;for(const it of items)if(it.on()&&it.hit!==room.doorHit){const d=it.hit.getWorldPosition(V()).distanceTo(ptr.ray.ray.origin);if(d<bd){bd=d;b=it;}}if(b)return {it:b,dist:bd};}
   let best=null;for(const it of items)if(it.on()){const h=ptr.ray.intersectObject(it.hit,false)[0];if(h&&(!best||h.distance<best.dist))best={it,dist:h.distance};}return best;}
-const onLeg=ptr=>{const w=room.legHit.getWorldPosition(V()),o=ptr.ray.ray.origin;return ptr.kind==='xr'?Math.hypot(o.x-w.x,o.z-w.z)<.24||!!ptr.ray.intersectObject(room.legHit,false)[0]:!!ptr.ray.intersectObject(room.legHit,false)[0];};
+/* 四支桌腳都算，回傳碰到或指到的那一支 */
+const legXZ=(o,r)=>room.legHits.find(l=>{const w=l.getWorldPosition(V());return Math.hypot(o.x-w.x,o.z-w.z)<r;});
+const onLeg=ptr=>(ptr.kind==='xr'&&legXZ(ptr.ray.ray.origin,.24))||ptr.ray.intersectObjects(room.legHits,false)[0]?.object;
 function press(ptr){if(!active)return;audio();if(!rayOK(ptr))return;aim(ptr);ptr.down=true;const h=pick(ptr);if(h&&h.isPanel){if(h.panel)button(h.panel.id);return;}
   if(asking('q2')&&onLeg(ptr)){if(mode==='ask'){mode='do';doStep();}ptr.leg=true;tone(330,0,.1,.1);return;}
   if(h&&h.it)h.it.act(ptr);}
@@ -184,7 +187,7 @@ function contact(p,dt){
   if(p.near!==b){p.near=b;p.nearT=0;if(b)pulse(p,.2,15);}if(!b)return;b.hit.visible=true;p.nearT+=dt;
   if(fresh||(!b.grip&&p.nearT>.25)){p.near=null;pulse(p,.6,50);b.act(p);}}
 /* 扶著桌腳：手在桌腳旁邊就算；手短暫追蹤不到時先不中斷 */
-function legNear(p,now){if(p.kind!=='xr')return false;if(ready(p)){const w=room.legHit.getWorldPosition(V()),near=[tipOf(p),graspOf(p)].some(o=>Math.hypot(o.x-w.x,o.z-w.z)<.15&&o.y<.85);p.legAt=near?now:0;return near;}return isHand(p)&&!!p.legAt&&now-p.legAt<1500;}
+function legNear(p,now){if(p.kind!=='xr')return false;if(ready(p)){const near=[tipOf(p),graspOf(p)].some(o=>o.y<.85&&legXZ(o,.15));p.legAt=near?now:0;return near;}return isHand(p)&&!!p.legAt&&now-p.legAt<1500;}
 /* 手電筒跟著拿的那隻手 */
 let torchHand='left';
 function torchTick(dt){if(!xr()||!has.torch)return;const p=pointers.find(q=>q.kind==='xr'&&q.src?.handedness===torchHand)||pointers[0];if(!ready(p))return;const d=isHand(p)?p.hand.dir.clone():V(0,0,-1).transformDirection(p.obj.matrixWorld),q=new THREE.Quaternion().setFromUnitVectors(V(0,0,-1),d),k=Math.min(1,dt*(isHand(p)?7:30)),fresh=beam.parent!==scene;
@@ -233,8 +236,8 @@ function tick(now){
   if(xr()&&cur==='q6'&&(mode==='ask'||mode==='do')){const near=pointers.some(p=>{if(!ready(p))return false;const w=tipOf(p);return Math.abs(w.z-ROOM.n)<(isHand(p)?.17:.25)&&Math.abs(w.x-ROOM.doorX)<.55&&w.y<2.1;});touchT=near?touchT+dt:0;if(door==='hot'){room.S.hot=Math.min(1,touchT);if(near)pointers.forEach(p=>p.kind==='xr'&&Math.random()<dt*12&&pulse(p,.3+touchT*.6,70));}if(touchT>1)doorTouched();}
   const goal=!xr()?null:cur==='q7b'&&mode==='do'?bodyTick(dt):asking('q7a')&&where==='hall'?hallTick(dt):null;
   if(alarming&&alarmOn&&ac&&now>nextBeep){nextBeep=now+1100;const v=where==='hall'||where==='end'?.12:.06;tone(2350,0,.32,v,'square');tone(1900,.36,.32,v,'square');}
-  items.forEach(it=>{it.hit.visible=false;});room.legHit.visible=false;panel.hover(null);
-  for(const p of pointers){if(!p.on||(p.kind==='mouse')===xr())continue;if(p.kind==='xr'){contact(p,dt);if(!rayOK(p)){p.line.visible=false;p.over=null;continue;}}aim(p);let len=3;const h=pick(p);if(h){len=h.dist;const key=h.isPanel?h.panel&&h.panel.id:h.it;if(h.isPanel)h.panel&&panel.hover(h.panel);else h.it.hit.visible=true;if(p.over!==key&&key)pulse(p,.2,15);p.over=key;}else{p.over=null;if(asking('q2')&&!p.leg&&onLeg(p))room.legHit.visible=true;}if(p.line){p.line.visible=!p.leg;p.line.scale.z=len;}}
+  items.forEach(it=>{it.hit.visible=false;});room.legHits.forEach(l=>{l.visible=false;});panel.hover(null);
+  for(const p of pointers){if(!p.on||(p.kind==='mouse')===xr())continue;if(p.kind==='xr'){contact(p,dt);if(!rayOK(p)){p.line.visible=false;p.over=null;continue;}}aim(p);let len=3;const h=pick(p);if(h){len=h.dist;const key=h.isPanel?h.panel&&h.panel.id:h.it;if(h.isPanel)h.panel&&panel.hover(h.panel);else h.it.hit.visible=true;if(p.over!==key&&key)pulse(p,.2,15);p.over=key;}else{p.over=null;if(asking('q2')&&!p.leg){const l=onLeg(p);if(l)l.visible=true;}}if(p.line){p.line.visible=!p.leg;p.line.scale.z=len;}}
   if(goal)goal.visible=true;
   followPanel(dt);renderer.render(scene,camera);
 }
