@@ -92,6 +92,7 @@ function build(id){
   if(id==='q4'){mode='calm';go('items',[lookAt(-.5,-.2),-.95],()=>{after();ask('q4');});return;}
   if(id==='q6'){mode='calm';go('door',[0,-.35],()=>{equipped();if(door==='smoke')room.S.wisp=1;ask('q6');});return;}
   if(id==='q7a'){go('hall',[0,-.6],()=>{equipped();hallLight();room.arrows.forEach(a=>{a.o.visible=true;});ask('q7a');});return;}
+  if(id==='qw'){go('end',[lookAt(side,0),-.3],()=>{equipped();hallLight();tempt();});return;}
   if(id==='q7b'){go('door',[0,-.05],()=>{equipped();showFound();free();});return;}
   if(id==='q8'){go('window',[Math.PI/2,-.12],()=>{equipped();startWindow();});return;}
 }
@@ -130,13 +131,17 @@ function takePhone(ptr){tone(520,0,.08,.1);if(ptr.kind!=='xr'){call119();return;
 function call119(){hold=null;good();mode='move';room.screen.material.color.set('#5dffa5');[0,.5,1].forEach(t=>tone(440,t,.3,.08));const my=gen;panel.set({tag:'119',tagColor:'#ff9d7a',title:'「我在 606 號房，在 6 樓！」',body:Q.q7b.ex});wait(5,()=>{if(my!==gen)return;if(skipHigh)finish('in');else setup('q8');});}
 /* 頭朝向的目標（窗邊或浴室），並且真的往那邊踏出約一步 */
 function gazeGoal(list){const h=headPos(),d=camera.getWorldDirection(V()).setY(0);if(d.lengthSq()<1e-4)return null;d.normalize();let best=null,bc=Math.cos(.42);for(const [hit,run] of list){const u=hit.getWorldPosition(V()).sub(h).setY(0).normalize(),c=u.dot(d);if(c>bc){bc=c;best={hit,run,u};}}return best;}
-function stepTo(list,dt){if(noCrouch)return null;const g=gazeGoal(list);if(!g){stepT=0;return null;}const h=headPos(),s=SPOT[where],m=V(h.x-s[0],0,h.z-s[1]);if(m.length()>.4&&m.dot(g.u)>.34){stepT+=dt;if(stepT>.35){stepT=0;g.run();return null;}}else stepT=0;return g.hit;}
+function stepTo(list,dt){if(noCrouch)return null;const g=gazeGoal(list);if(!g){stepT=0;return null;}const h=headPos(),s=where==='end'?[opts.endSide*(HALL.x-.85),SPOT.end[1]]:SPOT[where],m=V(h.x-s[0],0,h.z-s[1]);if(m.length()>.4&&m.dot(g.u)>.34){stepT+=dt;if(stepT>.35){stepT=0;g.run();return null;}}else stepT=0;return g.hit;}
 function bodyTick(dt){freeT+=dt;
   if(hold){const w=graspOf(hold.ptr);if(ready(hold.ptr)){hold.o.position.copy(w);if(!isHand(hold.ptr))hold.o.quaternion.setFromRotationMatrix(hold.ptr.obj.matrixWorld);}if(hold.k==='towel'&&w.y<.45&&Math.abs(w.z-ROOM.n)<.5&&Math.abs(w.x-ROOM.doorX)<.7){pulse(hold.ptr,.6,120);seal();return null;}if(hold.k==='phone'&&w.distanceTo(headPos())<.22){call119();return null;}}
   return where==='door'?stepTo([[room.winHit,goWindow],[room.bathHit,()=>fail7('bath')]],dt):null;}
 /* 走廊：轉身看左或右，往那邊踏出一步 */
 function hallTick(dt){if(noCrouch)return null;const d=camera.getWorldDirection(V()).setY(0).normalize(),s=Math.abs(d.x)>.8?Math.sign(d.x):0;if(!s){stepT=0;return null;}const a=room.arrows.find(q=>q.s===s);if((headPos().x-SPOT.hall[0])*s>.35){stepT+=dt;if(stepT>.35){stepT=0;goSide(s);return null;}}else stepT=0;return a.hit;}
-function goSide(s){if(cur!=='q7a'||(mode!=='ask'&&mode!=='do'))return;if(s!==side){choose(1);return;}good();mode='move';opts.endSide=side;room.arrows.forEach(a=>{a.o.visible=false;});go('end',[lookAt(side,0),-.3],()=>{mode='stairs';panel.set({tag:tagOf(Q.q7a),body:Q.q7a.ex,act:touch('stairs')});});}
+function goSide(s){if(cur!=='q7a'||(mode!=='ask'&&mode!=='do'))return;if(s!==side){choose(1);return;}good();mode='move';opts.endSide=side;room.arrows.forEach(a=>{a.o.visible=false;});go('end',[lookAt(side,0),-.3],()=>{const my=gen;panel.set({tag:tagOf(Q.q7a),body:Q.q7a.ex,act:DO.stairs});wait(4,()=>{if(my===gen)tempt();});});}
+/* 第 8 題（安全梯門口）：回頭拿東西，還是推門離開 */
+function tempt(){cur='qw';mode='stairs';stepT=0;tone(330,0,.15,.1);const q=Q.qw;panel.set({tag:tagOf(q),body:q.scene,stem:q.stem,act:touch('qw'),btns:byHand()?[{id:'back',t:'回去拿錢包和手機'},{id:'exit',t:'推開安全梯的門'}]:undefined});}
+function goBack(){if(mode!=='stairs')return;wrongs++;mode='move';go('hall',[lookAt(side,0),-.1],()=>{bad();room.S.smoke=1;mode='wrong';panel.set({tag:'這個選擇很危險',tagColor:'#ff9d7a',result:Q.qw.back,ex:Q.qw.ex,btns:[{id:'again',t:'從這一題重來',main:1}]});});}
+function exit(){if(mode!=='stairs')return;mode='move';good();const my=gen;tone(180,0,.4,.05,'triangle');panel.set({tag:tagOf(Q.qw),body:Q.qw.ex,act:Q.qw.go});wait(5,()=>{if(my===gen)finish('out');});}
 
 /* ---------- 入住：自由觀察。看過什麼默默記下來，當下不評分 ---------- */
 const BAG={id:'ready',t:'把行李放到床邊',main:1},X=room.ext,WX=-ROOM.w/2;
@@ -235,7 +240,7 @@ const items=[
   {hit:room.winHit,far:true,on:canPoint,act:goWindow},
   {hit:room.bathHit,far:true,on:canPoint,act:()=>fail7('bath')},
   {hit:room.phoneHit,on:()=>doing('q7b')&&where==='window'&&!!retry&&!hold,act:takePhone},
-  {hit:room.stairHit,on:()=>mode==='stairs',act(){mode='move';tone(180,0,.4,.05,'triangle');anim(.6,()=>{},()=>finish('out'));}},
+  {hit:room.stairHit,on:()=>mode==='stairs',act:exit},
   /* 入住 */
   ...Object.keys(HIT).map(k=>({hit:HIT[k],far:true,on:()=>mode==='checkin'&&!(where===SEE[k].spot&&(noted===k||k==='desk')),act:()=>visit(k)})),
   {hit:X.boxHit,on:()=>mode==='checkin'&&noted!=='gear',act:()=>visit('gear')},
@@ -249,7 +254,7 @@ const items=[
 ];
 let sureN=0;
 function button(id){tone(520,0,.06,.1);
-  if(id==='stop'){if(panel.asking){leave();return;}panel.sure(true);epoch++;const s=++sureN;setTimeout(()=>{if(s===sureN&&panel.asking){panel.sure(false);epoch++;}},6000);return;}if(id==='ready'){putBag();return;}if(id==='review'){review();return;}if(id.startsWith('a_')){do8(id.slice(2));return;}if(id==='replay'){newRound();return;}
+  if(id==='stop'){if(panel.asking){leave();return;}panel.sure(true);epoch++;const s=++sureN;setTimeout(()=>{if(s===sureN&&panel.asking){panel.sure(false);epoch++;}},6000);return;}if(id==='ready'){putBag();return;}if(id==='back'){goBack();return;}if(id==='exit'){exit();return;}if(id==='review'){review();return;}if(id.startsWith('a_')){do8(id.slice(2));return;}if(id==='replay'){newRound();return;}
   if(id==='again'||id==='cont'||id==='look'){if(mode==='wrong')onWrongDone(id);return;}
   if(id[0]==='o'&&mode==='ask')choose(+id[1]);}
 
@@ -312,7 +317,7 @@ panel.set=d=>{setPanel(d);epoch++;idleT=0;if(panelAt&&xr()&&panelAway()>.85)pane
 function panelAway(){const h=headPos(),d=camera.getWorldDirection(V()).setY(0).normalize(),u=panelAt.clone().sub(h).setY(0);if(u.length()>.95)return 9;return Math.acos(Math.min(1,Math.max(-1,u.normalize().dot(d))));}
 function followPanel(dt){
   if(!xr()){const a=camera.aspect,end=mode==='end',s=end?.62:Math.min(.52,.42*a);camera.updateWorldMatrix(true,false);panel.g.scale.setScalar(s);const hw=Math.tan(camera.fov*Math.PI/360)*.7*a;panel.g.position.copy(camera.localToWorld(V(end?0:Math.max(0,hw-s*.56-.02),end?0:.13,-.7)));camera.getWorldQuaternion(panel.g.quaternion);return;}
-  if(panelAt){awayT=mode!=='do'&&cur!=='q7a'&&panelAway()>1.05?awayT+dt:0;if(awayT<2.5)return;}
+  if(panelAt){awayT=mode!=='do'&&mode!=='stairs'&&cur!=='q7a'&&panelAway()>1.05?awayT+dt:0;if(awayT<2.5)return;}
   awayT=0;const end=mode==='end',h=headPos(),d=camera.getWorldDirection(V()).setY(0);if(d.lengthSq()<1e-4)d.set(0,0,-1);d.normalize();const yaw=Math.atan2(-d.x,-d.z)+(end?0:cur==='checkin'?-1:where==='door'?-.62:-.42),r=under?.46:.52;
   panelAt=V(h.x-Math.sin(yaw)*r,h.y-(under?.06:.16),h.z-Math.cos(yaw)*r);panel.g.position.copy(panelAt);panel.g.scale.setScalar(under?.42:end?.56:.5);panel.g.lookAt(h);}
 
@@ -332,7 +337,7 @@ function tick(now){
   /* 第 6 題：手靠近門板停一下 */
   if(xr()&&cur==='q6'&&(mode==='ask'||mode==='do')){const near=pointers.some(p=>{if(!ready(p))return false;const w=tipOf(p);return Math.abs(w.z-ROOM.n)<(isHand(p)?.17:.25)&&Math.abs(w.x-ROOM.doorX)<.55&&w.y<2.1;});touchT=near?touchT+dt:0;if(door==='hot'){room.S.hot=Math.min(1,touchT);if(near)pointers.forEach(p=>p.kind==='xr'&&Math.random()<dt*12&&pulse(p,.3+touchT*.6,70));}if(touchT>1)doorTouched();}
   if(q8())windowTick(dt,now);
-  const goal=mode==='checkin'?exploreTick(dt):!xr()?null:cur==='q7b'&&mode==='do'?bodyTick(dt):asking('q7a')&&where==='hall'?hallTick(dt):null;
+  const goal=mode==='checkin'?exploreTick(dt):!xr()?null:cur==='q7b'&&mode==='do'?bodyTick(dt):mode==='stairs'?stepTo([[room.doorHit,goBack]],dt):asking('q7a')&&where==='hall'?hallTick(dt):null;
   if(alarming&&alarmOn&&ac&&now>nextBeep){nextBeep=now+1100;const v=where==='hall'||where==='end'?.12:.06;tone(2350,0,.32,v,'square');tone(1900,.36,.32,v,'square');}
   items.forEach(it=>{it.hit.visible=false;});room.legHits.forEach(l=>{l.visible=false;});panel.hover(null);
   for(const p of pointers){if(!p.on||(p.kind==='mouse')===xr())continue;if(p.kind==='xr'){contact(p,dt);if(!rayOK(p)){p.line.visible=false;p.over=null;continue;}}aim(p);let len=3;const h=pick(p);if(h){len=h.dist;const key=h.isPanel?h.panel&&h.panel.id:h.it;if(h.isPanel)h.panel&&panel.hover(h.panel);else h.it.hit.visible=true;if(p.over!==key&&key)pulse(p,.2,15);p.over=key;}else{p.over=null;if(asking('q2')&&!p.leg){const l=onLeg(p);if(l)l.visible=true;}}if(p.line){p.line.visible=!p.leg;p.line.scale.z=len;}}
